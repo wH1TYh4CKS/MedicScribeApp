@@ -50,3 +50,22 @@ def test_non_json_content_raises_llmerror():
         return httpx.Response(200, json={"choices": [{"message": {"content": "not json"}}]})
     with pytest.raises(LLMError):
         _client(handler).complete_json("p", SCHEMA)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"choices": []},
+        {"choices": None},
+        {"choices": [None]},
+        {"choices": [{"message": None}]},
+        {"choices": [{"message": {"content": None}}]},
+        {"choices": "oops"},
+        [],
+    ],
+)
+def test_malformed_choices_raise_llmerror(payload):
+    def handler(request):
+        return httpx.Response(200, json=payload)
+    with pytest.raises(LLMError):
+        _client(handler).complete_json("p", SCHEMA)

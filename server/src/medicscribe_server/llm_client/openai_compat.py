@@ -88,8 +88,10 @@ class OpenAICompatClient(LLMClient):
             resp = self._http.post(f"{self._endpoint}/chat/completions", json=body)
             resp.raise_for_status()
             content = resp.json()["choices"][0]["message"]["content"]
-        except (httpx.HTTPError, KeyError, ValueError) as exc:
+        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
             raise LLMError(f"LLM request failed: {exc}") from exc
+        if not isinstance(content, str):
+            raise LLMError("LLM returned no text content")
         if self._text_field is not None:
             return {self._text_field: content}
         try:
